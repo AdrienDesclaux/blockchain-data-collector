@@ -1,0 +1,25 @@
+[Unit]
+Description=Gamma Exposure Data Collector (Deribit BTC/ETH)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=gex
+Group=gex
+WorkingDirectory=/opt/gamma-exposure
+EnvironmentFile=-/etc/gamma-exposure.env
+ExecStart=/opt/gamma-exposure/.venv/bin/python -m gamma_exposure --run
+Restart=always
+RestartSec=30
+StandardOutput=journal
+StandardError=journal
+# Hardening
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ReadWritePaths=/opt/gamma-exposure/data
+
+[Install]
+WantedBy=multi-user.target
