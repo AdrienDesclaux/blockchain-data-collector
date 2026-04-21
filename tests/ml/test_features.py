@@ -1,4 +1,3 @@
-import polars as pl
 
 from gamma_exposure.ml.config import FeaturesConfig
 from gamma_exposure.ml.features import FEATURE_COLUMNS, build_features

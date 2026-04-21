@@ -115,13 +115,14 @@ def _touch_labels(df: pl.DataFrame, horizon_bars: int, wall: str) -> pl.DataFram
     if wall == "call":
         wall_series = df["call_wall"].to_numpy()
         series = df["high"].to_numpy()
-        cmp = lambda peak, w: peak >= w
     elif wall == "put":
         wall_series = df["put_wall"].to_numpy()
         series = df["low"].to_numpy()
-        cmp = lambda trough, w: trough <= w
     else:
         raise AssertionError(f"unknown wall {wall!r}")
+
+    def cmp(pt: float, w: float) -> bool:
+        return pt >= w if wall == "call" else pt <= w
 
     y = np.zeros(n, dtype=np.int64)
     valid = np.zeros(n, dtype=bool)

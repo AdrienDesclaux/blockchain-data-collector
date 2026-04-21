@@ -29,7 +29,6 @@ from gamma_exposure.ml.models.naive import (
 )
 from gamma_exposure.ml.splits import walk_forward_purged
 
-
 CLASSIFICATION_TARGETS = {"direction", "touch_call", "touch_put"}
 REGRESSION_TARGETS = {"vol"}
 
@@ -114,8 +113,8 @@ def _assemble(
         sigma_lookback_days=cfg.labels.vol_sigma_lookback_days,
     )
     merged = feats.join(labels, on="ts", how="inner")
-    feature_names = engineered_column_names(cfg.features) + ["total_gex", "pcr_oi"]
-    merged = merged.filter(pl.col("valid")).drop_nulls(subset=feature_names + ["y"])
+    feature_names = [*engineered_column_names(cfg.features), "total_gex", "pcr_oi"]
+    merged = merged.filter(pl.col("valid")).drop_nulls(subset=[*feature_names, "y"])
     return merged, feature_names
 
 
@@ -221,11 +220,9 @@ def run_backtest(
             fi_last = model.feature_importances()
 
     aggregated = aggregate_folds(per_fold_metrics)
-    period: tuple[datetime | None, datetime | None]
-    if n > 0:
-        period = (merged["ts"].min(), merged["ts"].max())
-    else:
-        period = (start, end)
+    period: tuple[datetime | None, datetime | None] = (
+        (merged["ts"].min(), merged["ts"].max()) if n > 0 else (start, end)
+    )
 
     tuning_warning = None
     if tune and aggregated:

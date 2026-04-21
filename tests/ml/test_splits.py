@@ -1,4 +1,3 @@
-import numpy as np
 import pytest
 
 from gamma_exposure.ml.splits import Fold, walk_forward_purged

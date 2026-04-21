@@ -43,7 +43,10 @@ class GBMClassifier:
     def feature_importances(self) -> list[tuple[str, float]]:
         assert self._model is not None
         importances = self._model.booster_.feature_importance(importance_type="gain")
-        return sorted(zip(self._feature_names, importances.tolist()), key=lambda x: -x[1])
+        return sorted(
+            zip(self._feature_names, importances.tolist(), strict=True),
+            key=lambda x: -x[1],
+        )
 
 
 class GBMRegressor:
@@ -79,4 +82,7 @@ class GBMRegressor:
     def feature_importances(self) -> list[tuple[str, float]]:
         assert self._model is not None
         importances = self._model.booster_.feature_importance(importance_type="gain")
-        return sorted(zip(self._feature_names, importances.tolist()), key=lambda x: -x[1])
+        return sorted(
+            zip(self._feature_names, importances.tolist(), strict=True),
+            key=lambda x: -x[1],
+        )
