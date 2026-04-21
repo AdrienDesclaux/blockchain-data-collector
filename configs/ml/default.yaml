@@ -1,0 +1,51 @@
+data:
+  root: data/
+  symbols: [BTC, ETH]
+  cadence_minutes: 5
+
+features:
+  lags: [1, 6, 12, 48]
+  delta_windows: [12, 48]
+  realized_vol_windows: [24, 288]
+
+labels:
+  vol_sigma_lookback_days: 30
+  horizons:
+    30min: 6
+    2h: 24
+    8h: 96
+    24h: 288
+
+splits:
+  n_folds: 5
+  embargo_bars: 288
+  min_train_bars: 1000
+
+models:
+  lightgbm:
+    n_estimators: 300
+    learning_rate: 0.05
+    max_depth: 6
+    num_leaves: 31
+    min_data_in_leaf: 20
+    reg_alpha: 0.1
+    reg_lambda: 0.1
+  linear:
+    classifier_C: 1.0
+    regressor_alpha: 1.0
+
+tune:
+  n_trials: 50
+  timeout_seconds: 600
+  search_space:
+    learning_rate: {type: log_uniform, low: 0.01, high: 0.1}
+    num_leaves: {type: int, low: 15, high: 63}
+    max_depth: {type: int, low: 3, high: 8}
+    min_data_in_leaf: {type: int_log, low: 10, high: 100}
+    reg_alpha: {type: log_uniform, low: 1.0e-3, high: 1.0}
+    reg_lambda: {type: log_uniform, low: 1.0e-3, high: 1.0}
+    feature_fraction: {type: uniform, low: 0.6, high: 1.0}
+    bagging_fraction: {type: uniform, low: 0.6, high: 1.0}
+
+report:
+  out_dir: reports/ml/
