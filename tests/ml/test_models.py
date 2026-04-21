@@ -51,3 +51,31 @@ def test_linear_regressor_fit_predict():
     ss_tot = float(np.sum((y - y.mean()) ** 2))
     r2 = 1.0 - ss_res / ss_tot
     assert r2 > 0.8
+
+
+def test_gbm_classifier_fits_toy_data():
+    from gamma_exposure.ml.models.gbm import GBMClassifier
+
+    rng = np.random.default_rng(2)
+    X = rng.normal(size=(300, 5))
+    y = np.where(X[:, 0] + X[:, 1] > 0, "up", "down")
+    m = GBMClassifier(params={"n_estimators": 50, "max_depth": 3, "verbose": -1})
+    m.fit(X, y, feature_names=["f0", "f1", "f2", "f3", "f4"])
+    preds = m.predict(X)
+    assert preds.shape == (300,)
+    proba = m.predict_proba(X)
+    assert proba.shape[0] == 300
+    fi = m.feature_importances()
+    assert len(fi) == 5
+
+
+def test_gbm_regressor_fits_toy_data():
+    from gamma_exposure.ml.models.gbm import GBMRegressor
+
+    rng = np.random.default_rng(3)
+    X = rng.normal(size=(300, 4))
+    y = X[:, 0] ** 2 + rng.normal(scale=0.1, size=300)
+    m = GBMRegressor(params={"n_estimators": 50, "max_depth": 3, "verbose": -1})
+    m.fit(X, y, feature_names=["a", "b", "c", "d"])
+    preds = m.predict(X)
+    assert preds.shape == (300,)
