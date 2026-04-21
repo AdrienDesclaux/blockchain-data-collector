@@ -86,7 +86,27 @@ def _direction_labels(df: pl.DataFrame, horizon_bars: int, lookback_days: int) -
 
 
 def _vol_labels(df: pl.DataFrame, horizon_bars: int) -> pl.DataFrame:
-    raise NotImplementedError
+    """Realized volatility on [ts, ts+horizon], annualized (sqrt(bars_per_year))."""
+    n = df.height
+    log_ret = df["_log_ret_1"].to_numpy()
+    ts = df["ts"]
+
+    annualizer = np.sqrt(288 * 365)
+
+    y = np.full(n, np.nan)
+    valid = np.zeros(n, dtype=bool)
+    for i in range(n - horizon_bars):
+        window = log_ret[i + 1 : i + 1 + horizon_bars]
+        if np.any(np.isnan(window)):
+            continue
+        y[i] = float(np.std(window, ddof=1)) * annualizer
+        valid[i] = True
+
+    return pl.DataFrame({
+        "ts": ts,
+        "y": pl.Series("y", y, dtype=pl.Float64),
+        "valid": valid.tolist(),
+    })
 
 
 def _touch_labels(df: pl.DataFrame, horizon_bars: int, wall: str) -> pl.DataFrame:
