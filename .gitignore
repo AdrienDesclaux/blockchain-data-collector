@@ -63,3 +63,7 @@ logs/
 
 # --- Claude ---
 .claude/
+
+# ML framework artifacts
+.ml_cache/
+reports/ml/
