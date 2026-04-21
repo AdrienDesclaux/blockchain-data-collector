@@ -110,4 +110,32 @@ def _vol_labels(df: pl.DataFrame, horizon_bars: int) -> pl.DataFrame:
 
 
 def _touch_labels(df: pl.DataFrame, horizon_bars: int, wall: str) -> pl.DataFrame:
-    raise NotImplementedError
+    n = df.height
+    ts = df["ts"]
+    if wall == "call":
+        wall_series = df["call_wall"].to_numpy()
+        series = df["high"].to_numpy()
+        cmp = lambda peak, w: peak >= w
+    elif wall == "put":
+        wall_series = df["put_wall"].to_numpy()
+        series = df["low"].to_numpy()
+        cmp = lambda trough, w: trough <= w
+    else:
+        raise AssertionError(f"unknown wall {wall!r}")
+
+    y = np.zeros(n, dtype=np.int64)
+    valid = np.zeros(n, dtype=bool)
+    for i in range(n - horizon_bars):
+        window = series[i + 1 : i + 1 + horizon_bars]
+        w = wall_series[i]
+        if np.isnan(w) or np.any(np.isnan(window)):
+            continue
+        peak_or_trough = float(np.max(window) if wall == "call" else np.min(window))
+        y[i] = int(cmp(peak_or_trough, w))
+        valid[i] = True
+
+    return pl.DataFrame({
+        "ts": ts,
+        "y": pl.Series("y", y, dtype=pl.Int64),
+        "valid": valid.tolist(),
+    })
