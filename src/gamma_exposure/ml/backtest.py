@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
+from pathlib import Path
 from typing import Any
 
 import numpy as np
@@ -127,6 +128,9 @@ def run_backtest(
     model_name: str,
     start: datetime | None = None,
     end: datetime | None = None,
+    tune: bool = False,
+    n_trials: int | None = None,
+    study_dir: Path | None = None,
 ) -> BacktestResult:
     horizon_bars = cfg.horizon_bars(horizon)
     panel = load_panel(
@@ -152,6 +156,7 @@ def run_backtest(
     fold_results: list[FoldResult] = []
     per_fold_metrics: list[dict[str, Any]] = []
     fi_last: list[tuple[str, float]] | None = None
+    tuned_params_for_report: dict[str, Any] | None = None
 
     for i, fold in enumerate(folds):
         X_tr, y_tr = X_all[fold.train_idx], y_all[fold.train_idx]
@@ -163,7 +168,38 @@ def run_backtest(
             )
             continue
 
-        model = _build_model(model_name, target, cfg)
+        if model_name == "lightgbm" and tune:
+            from gamma_exposure.ml.tuning import tune_lightgbm
+
+            task = "classification" if target in CLASSIFICATION_TARGETS else "regression"
+            study_path = (
+                (study_dir / f"{symbol}-{target}-{horizon}-fold{i}.db") if study_dir else None
+            )
+            if study_path is not None:
+                study_path.parent.mkdir(parents=True, exist_ok=True)
+            tuned = tune_lightgbm(
+                X=X_tr,
+                y=y_tr,
+                feature_names=feature_names,
+                task=task,
+                search_space=cfg.tune.search_space,
+                n_trials=n_trials or cfg.tune.n_trials,
+                timeout_seconds=cfg.tune.timeout_seconds,
+                inner_folds=3,
+                embargo_bars=cfg.splits.embargo_bars,
+                horizon_bars=horizon_bars,
+                min_train_bars=cfg.splits.min_train_bars // 3,
+                study_path=study_path,
+            )
+            params = {**cfg.models.lightgbm, **tuned["best_params"]}
+            model = (
+                GBMClassifier(params=params)
+                if task == "classification"
+                else GBMRegressor(params=params)
+            )
+            tuned_params_for_report = tuned["best_params"]
+        else:
+            model = _build_model(model_name, target, cfg)
         model.fit(X_tr, y_tr, feature_names=feature_names)
         y_pred = model.predict(X_te)
 
@@ -191,6 +227,12 @@ def run_backtest(
     else:
         period = (start, end)
 
+    tuning_warning = None
+    if tune and aggregated:
+        primary = aggregated.get("accuracy") or aggregated.get("r2_vs_baseline")
+        if primary and primary["std"] > abs(primary["mean"]):
+            tuning_warning = "tuning unstable (std > |mean|) — defaults recommended"
+
     result = BacktestResult(
         symbol=symbol,
         target=target,
@@ -201,6 +243,8 @@ def run_backtest(
         folds=fold_results,
         aggregated=aggregated,
         feature_importances=fi_last,
+        tuned_params=tuned_params_for_report,
+        tuning_warning=tuning_warning,
         n_samples_total=n,
         features=feature_names,
     )
