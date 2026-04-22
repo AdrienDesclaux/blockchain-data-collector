@@ -17,9 +17,9 @@ labels:
     24h: 288
 
 splits:
-  n_folds: 5
-  embargo_bars: 288
-  min_train_bars: 1000
+  n_folds: 3
+  embargo_bars: 96
+  min_train_bars: 500
 
 models:
   lightgbm:
