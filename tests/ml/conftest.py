@@ -41,8 +41,11 @@ def _make_panel(n_bars: int = 500, symbol: str = "BTC") -> pl.DataFrame:
     n_instruments = rng.integers(200, 400, n_bars)
 
     # Funding / OI
-    funding_rate = rng.normal(0.0001, 0.0002, n_bars)
-    perp_oi = rng.uniform(5e4, 1e5, n_bars)
+    current_funding = rng.normal(0.0001, 0.0002, n_bars)
+    funding_8h = current_funding * 8
+    open_interest = rng.uniform(5e4, 1e5, n_bars)
+    mark_price = close * (1.0 + rng.normal(0, 0.0005, n_bars))
+    index_price = close
 
     return pl.DataFrame(
         {
@@ -63,8 +66,11 @@ def _make_panel(n_bars: int = 500, symbol: str = "BTC") -> pl.DataFrame:
             "total_call_oi": total_call_oi,
             "total_put_oi": total_put_oi,
             "n_instruments": n_instruments,
-            "funding_rate": funding_rate,
-            "perp_oi": perp_oi,
+            "current_funding": current_funding,
+            "funding_8h": funding_8h,
+            "open_interest": open_interest,
+            "mark_price": mark_price,
+            "index_price": index_price,
         }
     ).with_columns(pl.col("ts").cast(pl.Datetime("us", "UTC")))
 
@@ -94,7 +100,7 @@ def tmp_data_root(tmp_path: Path) -> Path:
             "call_wall", "put_wall", "pcr_oi", "total_call_oi", "total_put_oi", "n_instruments",
         ]),
         ("ohlcv", ["ts", "symbol", "open", "high", "low", "close", "volume"]),
-        ("funding_oi", ["ts", "symbol", "funding_rate", "perp_oi"]),
+        ("funding_oi", ["ts", "symbol", "current_funding", "funding_8h", "open_interest", "mark_price", "index_price"]),
     ]:
         for d, df in [("2026-04-01", day1), ("2026-04-02", day2)]:
             outdir = root / stream / "BTC"

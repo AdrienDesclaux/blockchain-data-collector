@@ -30,7 +30,7 @@ def _rv_name(window: int) -> str:
 
 DELTA_SOURCES = (
     "total_gex", "pcr_oi", "zero_gamma_level", "call_wall", "put_wall",
-    "funding_rate", "perp_oi",
+    "current_funding", "open_interest",
 )
 
 
@@ -38,7 +38,7 @@ def build_features(panel: pl.DataFrame, cfg: FeaturesConfig) -> pl.DataFrame:
     """Append derived feature columns to the panel.
 
     Input columns required: ts, spot_index, close, call_wall, put_wall,
-    zero_gamma_level, max_pain, total_gex, pcr_oi, funding_rate, perp_oi.
+    zero_gamma_level, max_pain, total_gex, pcr_oi, current_funding, open_interest.
     """
     df = panel.sort("ts")
 
@@ -74,7 +74,7 @@ def build_features(panel: pl.DataFrame, cfg: FeaturesConfig) -> pl.DataFrame:
 def engineered_column_names(cfg: FeaturesConfig) -> list[str]:
     names: list[str] = [
         "dist_call_wall", "dist_put_wall", "dist_zero_gamma", "dist_max_pain",
-        "funding_rate", "perp_oi",
+        "current_funding", "open_interest",
     ]
     for col in DELTA_SOURCES:
         for w in cfg.delta_windows:

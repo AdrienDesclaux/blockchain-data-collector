@@ -17,7 +17,7 @@ def test_load_panel_joins_streams(tmp_data_root):
         "spot_index", "total_gex", "zero_gamma_level", "max_pain",
         "call_wall", "put_wall", "pcr_oi", "total_call_oi", "total_put_oi", "n_instruments",
         "open", "high", "low", "close", "volume",
-        "funding_rate", "perp_oi",
+        "current_funding", "funding_8h", "open_interest", "mark_price", "index_price",
     }
     assert expected_cols.issubset(set(panel.columns))
     assert panel.height == 500
