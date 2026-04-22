@@ -5,7 +5,7 @@ from __future__ import annotations
 import argparse
 import itertools
 import sys
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from gamma_exposure.ml.backtest import (
@@ -127,7 +127,8 @@ def _cmd_inspect_data(args: argparse.Namespace) -> int:
     if panel.height > 0:
         print(f"range:  {panel['ts'].min()} -> {panel['ts'].max()}")
         diffs = panel["ts"].diff().drop_nulls()
-        print(f"gaps > 5min: {(diffs > '5m').sum()}")
+        five_min = timedelta(minutes=5)
+        print(f"gaps > 5min: {(diffs > five_min).sum()}")
     return 0
 
 
